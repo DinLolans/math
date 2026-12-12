@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Запись на урок математики</title>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: Inter, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+         background: #f4f7fd; color: #2b3445; }
+  .card { max-width: 1180px; width: calc(100% - 40px); margin: 40px auto; background: #fff; border-radius: 40px;
+          display: flex; min-height: 640px; box-shadow: 0 10px 40px rgba(40, 80, 160, .06); }
+  .info { width: 32%; flex: none; padding: 48px 32px 48px 48px; }
+  .avatar { width: 100px; height: 100px; border-radius: 50%; border: 1px solid #e6ecf5;
+            display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .avatar { font-size: 58px; line-height: 1; background: #f3f6fc; }
+  .owner { font-weight: 600; font-size: 18px; margin: 22px 0 18px; }
+  .sep + .meta { margin-top: 26px; }
+  .sep { border: 0; border-top: 1px solid #eef1f6; margin: 0; }
+  .ttl { font-weight: 600; font-size: 18px; margin: 30px 0 18px; }
+  .sub { color: #4a5263; margin-bottom: 22px; }
+  .meta { display: flex; align-items: center; gap: 14px; margin-top: 18px; color: #2b3445; }
+  .meta svg { width: 28px; height: 28px; flex: none; stroke: #7b88a8; fill: none; stroke-width: 1.6; }
+  .meta.hl svg { stroke: #2f6fed; }
+  .main { flex: 1; min-width: 0; padding: 52px 48px 48px 16px; }
+  h1 { font-size: 24px; font-weight: 600; line-height: 1.4; margin: 0 0 34px; color: #2b3445; }
+  .cols { display: flex; gap: 40px; }
+  .cal { flex: 0 1 420px; min-width: 300px; }
+  .calhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+  .calhead span { font-size: 19px; color: #4a5263; }
+  .nav { display: flex; gap: 10px; }
+  .nav button { width: 50px; height: 50px; border-radius: 50%; border: 0; background: #f3f6fc;
+                color: #2f6fed; font-size: 22px; cursor: pointer; }
+  .nav button:disabled { color: #c3cbe0; cursor: default; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 10px; text-align: center; }
+  .wd div { font-size: 15px; color: #7b88a8; padding-bottom: 6px; }
+  .day { height: 50px; width: 50px; margin: 0 auto; border: 0; border-radius: 12px; background: none;
+         font-size: 19px; color: #8792ad; font-family: inherit; }
+  .day.av { background: #f1f5fd; color: #2f6fed; cursor: pointer; }
+  .day.av:hover { background: #e3ecfd; }
+  .day.sel { background: #2f80ed; color: #fff; }
+  .day.av.on { background: #f4effd; color: #7c4ddb; }
+  .day.av.on:hover { background: #e9defc; }
+  .day.av.on.sel { background: #7c4ddb; color: #fff; }
+  .day.av.sel:hover { background: #2f80ed; }
+  .day.av.on.sel:hover { background: #7c4ddb; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 26px; font-size: 15px; color: #4a5263; }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend i { width: 18px; height: 18px; border-radius: 5px; display: inline-block; }
+  .badge { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 12px; font-size: 14px; }
+  .badge.on { background: #f4effd; color: #7c4ddb; }
+  .badge.both { background: #f1f5fd; color: #2f6fed; }
+  .tz { margin-top: 22px; border: 1px solid #e8ecf3; border-radius: 8px; padding: 12px 14px;
+        color: #7b88a8; font-size: 15px; }
+  .times { flex: 1 1 200px; min-width: 180px; text-align: center; }
+  .dtitle { font-size: 18px; line-height: 1.6; margin-bottom: 22px; min-height: 58px; white-space: nowrap; }
+  .dtitle .badge { line-height: 1.4; }
+  .slot { display: block; width: 100%; height: 54px; border: 0; border-radius: 22px; background: #f3f6fc;
+          color: #2f6fed; font-size: 19px; font-family: inherit; cursor: pointer; margin-bottom: 10px; }
+  .slot:hover { background: #e3ecfd; }
+  .pair { display: flex; gap: 4px; margin-bottom: 10px; }
+  #timeList { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #timeList > .muted, #timeList > .spinner, #timeList > .pair { grid-column: 1 / -1; }
+  #timeList .slot, #timeList .pair { margin: 0; }
+  #timeList .slot { height: 50px; font-size: 18px; border-radius: 18px; }
+  .pair .t { flex: 1; height: 54px; border: 2px solid #2f80ed; border-radius: 22px 0 0 22px; background: #fff;
+             color: #2f6fed; font-size: 17px; display: flex; align-items: center; justify-content: center; }
+  .pair button { flex: 1; height: 54px; border: 0; border-radius: 0 22px 22px 0; background: #2563eb;
+                 color: #fff; font-size: 17px; font-family: inherit; cursor: pointer; }
+  .muted { color: #8792ad; }
+  .notice { display: flex; gap: 12px; align-items: flex-start; background: #fff8e8; border: 1px solid #f6e2b3;
+            color: #6b5310; border-radius: 14px; padding: 14px 16px; margin-bottom: 28px; font-size: 15px; line-height: 1.5; }
+  .notice .ic { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #f2b631; color: #fff;
+                font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .notice b { color: #4d3b06; }
+  .spinner { width: 36px; height: 36px; border-radius: 50%; border: 4px solid #e3ecfd; border-top-color: #2f80ed;
+             animation: spin .8s linear infinite; margin: 10px auto 14px; }
+  .spinner.sm { width: 18px; height: 18px; border-width: 3px; border-color: rgba(255,255,255,.35);
+                border-top-color: #fff; margin: 0; display: inline-block; vertical-align: -3px; margin-right: 10px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading .grid#daysGrid { opacity: .4; pointer-events: none; }
+  .back { border: 0; background: #f3f6fc; color: #2f6fed; border-radius: 22px; padding: 10px 18px;
+          font-size: 15px; cursor: pointer; margin-bottom: 26px; font-family: inherit; }
+  form { max-width: 440px; }
+  label { display: block; font-size: 15px; color: #4a5263; margin-bottom: 18px; }
+  input, select { display: block; width: 100%; margin-top: 8px; height: 50px; padding: 0 14px; font-size: 17px;
+                  border: 1px solid #dfe5ef; border-radius: 12px; background: #fff; color: #2b3445; font-family: inherit; }
+  input:focus, select:focus { outline: none; border-color: #2f80ed; }
+  select { appearance: none; -webkit-appearance: none; -moz-appearance: none; cursor: pointer;
+           padding-right: 48px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237b88a8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+           background-repeat: no-repeat; background-position: right 18px center; background-size: 14px; }
+  select:disabled { background-color: #f6f8fc; background-image: none; color: #4a5263; cursor: default; opacity: 1; }
+  .primary:focus-visible, .slot:focus-visible, .day:focus-visible, .nav button:focus-visible, .back:focus-visible,
+  .pair button:focus-visible { outline: 3px solid #b9cffb; outline-offset: 2px; }
+  .primary { width: 100%; height: 54px; border: 0; border-radius: 22px; background: #2563eb; color: #fff;
+             font-size: 17px; cursor: pointer; font-family: inherit; margin-top: 6px; }
+  .primary:disabled { opacity: .6; cursor: default; }
+  .err { background: #fdecec; color: #9b1c1c; padding: 12px 14px; border-radius: 12px; margin-top: 16px; }
+  .done { text-align: center; padding-top: 60px; }
+  .done .ok { width: 84px; height: 84px; border-radius: 50%; background: #e7f0ff; color: #2f6fed;
+              font-size: 44px; line-height: 84px; margin: 0 auto 24px; }
+  @media (max-width: 1040px) {
+    .info { width: 28%; padding-left: 32px; }
+    .main { padding-right: 32px; }
+    .cols { gap: 28px; }
+  }
+  @media (max-width: 900px) {
+    .card { flex-direction: column; width: 100%; margin: 0; border-radius: 0; min-height: 0; box-shadow: none; }
+    .info { width: 100%; padding: 16px 16px 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+    .avatar { width: 52px; height: 52px; font-size: 30px; }
+    .owner { margin: 0 8px 0 0; font-size: 17px; }
+    .info .sep { display: none; }
+    .info .meta { margin-top: 0; gap: 6px; font-size: 14px; }
+    .info .meta svg { width: 20px; height: 20px; }
+    .info .meta.hl { flex-basis: 100%; }
+    .main { padding: 12px 16px 16px; }
+    .notice { font-size: 13.5px; padding: 10px 12px; margin-bottom: 14px; gap: 10px; }
+    h1 { font-size: 18px; margin-bottom: 14px; }
+    .cols { flex-direction: column; gap: 14px; }
+    .cal { width: 100%; min-width: 0; flex: none; }
+    .calhead { margin-bottom: 8px; }
+    .calhead span { font-size: 17px; }
+    .nav button { width: 38px; height: 38px; font-size: 19px; }
+    .grid { row-gap: 4px; }
+    .wd div { font-size: 13px; padding-bottom: 2px; }
+    .day { width: 38px; height: 38px; font-size: 16px; border-radius: 10px; }
+    .legend { margin-top: 10px; font-size: 13.5px; gap: 6px 16px; }
+    .legend i { width: 14px; height: 14px; }
+    .tz { display: none; }
+    .times { min-width: 0; }
+    .dtitle { min-height: 0; margin-bottom: 10px; font-size: 16px; }
+    .dtitle .badge { margin-top: 4px; font-size: 13px; }
+    #timeList { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    #timeList > .muted, #timeList > .spinner, #timeList > .pair { grid-column: 1 / -1; }
+    .slot { height: 44px; margin: 0; font-size: 17px; border-radius: 14px; }
+    .pair { margin: 0; }
+    .pair .t, .pair button { height: 44px; }
+    .pair .t { border-radius: 14px 0 0 14px; }
+    .pair button { border-radius: 0 14px 14px 0; }
+    .back { margin-bottom: 14px; }
+    .done { padding-top: 24px; }
+  }
+  /* Режим встраивания в Google Сайт: без своей подложки, отступов и тени */
+  body.embed { background: #fff; }
+  body.embed .card { margin: 0; width: 100%; max-width: none; box-shadow: none; border-radius: 0; min-height: 0; }
+</style>
+</head>
+<body>
+<div class="card">
+  <aside class="info">
+    <div class="avatar" id="avatar"></div>
+    <div class="owner" id="owner"></div>
+    <hr class="sep">
+    <div class="meta"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="dur"></span></div>
+    <div class="meta"><svg viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg><span id="subject2"></span></div>
+    <div class="meta hl" id="chosenBox" hidden><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span id="chosenText"></span></div>
+  </aside>
+
+  <section class="main" id="step1">
+    <div class="notice" id="notice"><span class="ic">!</span><div><b id="noticeTitle"></b><div id="noticeText"></div></div></div>
+    <h1>Выберите удобную дату<br>и забронируйте подходящее время</h1>
+    <div class="cols">
+      <div class="cal">
+        <div class="calhead">
+          <span id="monthLabel"></span>
+          <div class="nav"><button id="prev" type="button">&#8249;</button><button id="next" type="button">&#8250;</button></div>
+        </div>
+        <div class="grid wd"><div>ПН</div><div>ВТ</div><div>СР</div><div>ЧТ</div><div>ПТ</div><div>СБ</div><div>ВС</div></div>
+        <div class="grid" id="daysGrid"></div>
+        <div class="legend">
+          <span><i style="background:#f4effd;border:1px solid #d9c8f7"></i>Только онлайн</span>
+          <span><i style="background:#f1f5fd;border:1px solid #c9d8f7"></i>Онлайн или очно</span>
+        </div>
+        <div class="tz" id="tz"></div>
+      </div>
+      <div class="times">
+        <div class="dtitle" id="dayTitle"></div>
+        <div id="timeList"><div class="spinner"></div><div class="muted">Загружаю свободное время…</div></div>
+      </div>
+    </div>
+    <div id="err1"></div>
+  </section>
+
+  <section class="main" id="step2" hidden>
+    <button class="back" id="back" type="button">&#8249; Назад</button>
+    <h1>Ваши данные</h1>
+    <form id="form">
+      <label>Имя
+        <input id="name" maxlength="60" autocomplete="name" required>
+      </label>
+      <label>Класс
+        <select id="grade" required><option value="">Выберите…</option></select>
+      </label>
+      <label>Формат
+        <select id="format" required></select>
+      </label>
+      <button class="primary" type="submit" id="submit">Записаться</button>
+      <div id="err2"></div>
+    </form>
+  </section>
+
+  <section class="main" id="step3" hidden>
+    <div class="done">
+      <div class="ok">&#10003;</div>
+      <h1 id="doneTitle">Вы записаны!</h1>
+      <div class="muted" id="doneText"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+  var CFG = null;
+  var API_URL = 'https://script.google.com/macros/s/AKfycbzfX8Mo3evg6PzHLoQYQSjsPmOWOI4rxOWeCrtH8-krQQlbH04FYriLg3dj7KU9ilh2zg/exec';
+  var USE_GAS = !!(window.google && google.script && google.script.run);
+
+  // Связь с сервером: внутри Apps Script — google.script.run, на отдельном сайте — fetch к /exec
+  function api(fn, args, ok, fail) {
+    if (USE_GAS) {
+      var r = google.script.run.withSuccessHandler(ok).withFailureHandler(fail);
+      r[fn].apply(r, args);
+      return;
+    }
+    var req = fn === 'getSlots'
+      ? fetch(API_URL + '?action=slots')
+      : fetch(API_URL, { method: 'POST', body: JSON.stringify({ start: args[0], name: args[1], grade: args[2], format: args[3] }) });
+    req.then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.error) throw new Error(d.error);
+        if (fn === 'getSlots' && d.config && !CFG) { CFG = d.config; applyConfig(); }
+        ok(fn === 'getSlots' ? d.days : d);
+      })
+      .catch(function (e) { fail(e && e.message ? e : new Error('нет связи с сервером')); });
+  }
+  var MONTHS_NOM = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  var MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  var WD_FULL = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+
+  var DAYS = {}, keys = [], viewY, viewM, minYM, maxYM, selDate = null, selIdx = null;
+  function el(id) { return document.getElementById(id); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function keyOf(y, m, d) { return y + '-' + pad(m + 1) + '-' + pad(d); }
+  function parseKey(k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addMin(hhmm, min) {
+    var p = hhmm.split(':'), t = (+p[0]) * 60 + (+p[1]) + min;
+    return pad(Math.floor(t / 60) % 24) + ':' + pad(t % 60);
+  }
+  function fullDate(k) { var d = parseKey(k); return WD_FULL[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS_GEN[d.getMonth()]; }
+  function isNum(g) { return String(Number(g)) === g; }
+  function dayFormat(k) { var w = parseKey(k).getDay() || 7; return (CFG && CFG.formats[w]) || 'both'; }
+  var FORMAT_NAMES = { online: 'Онлайн', offline: 'Очно' };
+
+  function applyConfig() {
+  if (CFG.embed) document.body.classList.add('embed');
+  el('owner').textContent = CFG.owner;
+  el('avatar').textContent = CFG.avatar;
+  el('subject2').textContent = CFG.subject;
+  el('dur').textContent = CFG.lesson + ' минут';
+  el('tz').textContent = CFG.tz;
+  if (CFG.noticeText) {
+    el('noticeTitle').textContent = CFG.noticeTitle || '';
+    el('noticeText').textContent = CFG.noticeText;
+  } else { el('notice').hidden = true; }
+  CFG.grades.forEach(function (g) {
+    var o = document.createElement('option');
+    o.value = g; o.textContent = isNum(g) ? g + ' класс' : g;
+    el('grade').appendChild(o);
+  });
+  }
+  if (CFG) applyConfig();
+
+  var today = new Date();
+  viewY = today.getFullYear(); viewM = today.getMonth();
+  renderCal();
+
+  function load(keepErr) {
+    if (!keepErr) el('err1').innerHTML = '';
+    el('timeList').innerHTML = '<div class="spinner"></div><div class="muted">Загружаю свободное время…</div>';
+    el('dayTitle').textContent = '';
+    el('step1').classList.add('loading');
+    api('getSlots', [], init, function (e) {
+        el('step1').classList.remove('loading');
+        el('timeList').innerHTML = '';
+        showErr('err1', 'Не удалось загрузить расписание: ' + e.message);
+      });
+  }
+
+  function init(days) {
+    el('step1').classList.remove('loading');
+    DAYS = {}; keys = [];
+    days.forEach(function (d) { DAYS[d.date] = d; keys.push(d.date); });
+    minYM = today.getFullYear() * 12 + today.getMonth();
+    if (!keys.length) {
+      maxYM = minYM; selDate = null; renderCal();
+      el('dayTitle').textContent = '';
+      el('timeList').innerHTML = '<div class="muted">Свободного времени пока нет.<br>Загляните позже.</div>';
+      return;
+    }
+    var last = parseKey(keys[keys.length - 1]);
+    maxYM = last.getFullYear() * 12 + last.getMonth();
+    if (!selDate || !DAYS[selDate]) selDate = keys[0];
+    var s = parseKey(selDate); viewY = s.getFullYear(); viewM = s.getMonth();
+    selIdx = null;
+    renderCal(); renderTimes();
+  }
+
+  function renderCal() {
+    el('monthLabel').textContent = MONTHS_NOM[viewM] + ', ' + viewY;
+    var ym = viewY * 12 + viewM;
+    el('prev').disabled = minYM === undefined || ym <= minYM;
+    el('next').disabled = maxYM === undefined || ym >= maxYM;
+    var g = el('daysGrid'); g.innerHTML = '';
+    var offset = (new Date(viewY, viewM, 1).getDay() + 6) % 7;
+    var n = new Date(viewY, viewM + 1, 0).getDate();
+    for (var i = 0; i < offset; i++) g.appendChild(document.createElement('div'));
+    for (var d = 1; d <= n; d++) {
+      var k = keyOf(viewY, viewM, d), b = document.createElement('button');
+      b.type = 'button'; b.className = 'day'; b.textContent = d;
+      if (DAYS[k]) {
+        b.className += ' av' + (dayFormat(k) === 'online' ? ' on' : '') + (k === selDate ? ' sel' : '');
+        b.onclick = (function (key) { return function () { selDate = key; selIdx = null; renderCal(); renderTimes(); }; })(k);
+      } else { b.disabled = true; }
+      g.appendChild(b);
+    }
+  }
+
+  el('prev').onclick = function () { viewM--; if (viewM < 0) { viewM = 11; viewY--; } renderCal(); };
+  el('next').onclick = function () { viewM++; if (viewM > 11) { viewM = 0; viewY++; } renderCal(); };
+
+  function renderTimes() {
+    var t = el('dayTitle'), list = el('timeList');
+    list.innerHTML = '';
+    if (!selDate) { t.textContent = ''; return; }
+    var d = parseKey(selDate);
+    t.innerHTML = '';
+    t.appendChild(document.createTextNode(WD_FULL[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS_GEN[d.getMonth()]));
+    t.appendChild(document.createElement('br'));
+    var bd = document.createElement('span'), f = dayFormat(selDate);
+    bd.className = 'badge ' + (f === 'online' ? 'on' : 'both');
+    bd.textContent = f === 'online' ? 'Только онлайн' : 'Онлайн или очно';
+    t.appendChild(bd);
+    DAYS[selDate].slots.forEach(function (s, i) {
+      if (i === selIdx) {
+        var pair = document.createElement('div'); pair.className = 'pair';
+        var tt = document.createElement('div'); tt.className = 't'; tt.textContent = s.time;
+        var go = document.createElement('button'); go.type = 'button'; go.textContent = 'Далее';
+        go.onclick = toStep2;
+        pair.appendChild(tt); pair.appendChild(go); list.appendChild(pair);
+      } else {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'slot'; b.textContent = s.time;
+        b.onclick = function () { selIdx = i; renderTimes(); };
+        list.appendChild(b);
+      }
+    });
+  }
+
+  function chosenLabel() {
+    var s = DAYS[selDate].slots[selIdx];
+    return fullDate(selDate) + ', ' + s.time + '–' + addMin(s.time, CFG.lesson);
+  }
+
+  function toStep2() {
+    el('chosenText').textContent = chosenLabel();
+    el('chosenBox').hidden = false;
+    el('step1').hidden = true; el('step2').hidden = false;
+    el('err2').innerHTML = '';
+    var sel = el('format'), f = dayFormat(selDate);
+    sel.innerHTML = '';
+    if (f === 'online') {
+      sel.appendChild(new Option('Онлайн', 'online'));
+      sel.disabled = true;
+    } else {
+      sel.appendChild(new Option('Выберите…', ''));
+      sel.appendChild(new Option('Онлайн', 'online'));
+      sel.appendChild(new Option('Очно', 'offline'));
+      sel.disabled = false;
+    }
+    el('name').focus();
+  }
+
+  el('back').onclick = function () {
+    el('step2').hidden = true; el('step1').hidden = false; el('chosenBox').hidden = true;
+  };
+
+  el('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var s = DAYS[selDate].slots[selIdx], btn = el('submit');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner sm"></span>Записываю…';
+    api('bookSlot', [s.start, el('name').value, el('grade').value, el('format').value], function (res) {
+        btn.disabled = false; btn.textContent = 'Записаться';
+        if (res.ok) {
+          el('step2').hidden = true; el('step3').hidden = false;
+          el('doneText').textContent = chosenLabel() + ', ' + FORMAT_NAMES[el('format').value].toLowerCase();
+        } else if (res.message.indexOf('заняли') >= 0) {
+          el('back').onclick(); showErr('err1', res.message); load(true);
+        } else {
+          showErr('err2', res.message);
+        }
+      }, function (err) {
+        btn.disabled = false; btn.textContent = 'Записаться';
+        showErr('err2', 'Ошибка: ' + err.message);
+      });
+  });
+
+  function showErr(id, text) {
+    var d = document.createElement('div'); d.className = 'err'; d.textContent = text;
+    el(id).innerHTML = ''; el(id).appendChild(d);
+  }
+
+  if (CFG && CFG.initial) { init(CFG.initial); } else { load(); }
+</script>
+</body>
+</html>
